@@ -1,4 +1,4 @@
-# Autonomous Farm Robot Project
+# Scout - Autonomous Farm Robot Project
 
 ROS 2 Humble based autonomous agricultural robot with RTK GPS navigation, multi-camera perception, and micro-ROS integration.
 
