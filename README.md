@@ -83,6 +83,21 @@ robot/
 - Remote BOOTSEL trigger via `/pico/reboot_bootsel` (std_srvs/Trigger)
 - micro-ROS agent: /dev/ttyACM3 @ 115200 baud
 
+### OAK-D IMU
+
+**Run IMU publisher:**
+```bash
+# Inside the ROS 2 container
+docker exec -d ros2-pico bash -c "source /ros_entrypoint.sh && python3 /home/dave/robot/scripts/utilities/oak_imu_publisher.py"
+
+# Or using launch file
+ros2 launch /home/dave/robot/launch/oak_imu.launch.py
+```
+
+**Topics published:**
+- `/oak/imu/data` - 9-axis IMU @ 200 Hz (orientation, gyro, accel)
+- `/oak/imu/mag` - Magnetometer @ 200 Hz
+
 ### ROS Topics
 
 **Pico (micro-ROS):**
