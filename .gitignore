@@ -1,0 +1,60 @@
+# Compiled firmware binaries
+*.uf2
+*.bin
+*.hex
+*.elf
+
+# Build directories
+build/
+firmware/pico/build/
+**/build/
+
+# Logs and runtime data
+*.log
+data/logs/
+**/*.log
+
+# Calibration data (generated at runtime)
+data/calibration/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+
+# ROS
+install/
+log/
+*.bag
+*.db3
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Temporary files
+*.tmp
+*.bak
+*.old
+tmp/
+
+# Maps (large files, may want to track separately)
+# Uncomment if maps get too large:
+# data/maps/*.pgm
+# data/maps/*.yaml
+
+# Camera calibration (YAML configs should be tracked, but raw data excluded)
+data/calibration/*.raw
+data/calibration/*.pkl
+
+# System files
+.directory
+Thumbs.db
