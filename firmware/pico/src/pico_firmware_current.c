@@ -39,12 +39,10 @@ void reboot_service_callback(const void *req, void *res)
 
     // Set response
     response->success = true;
-    snprintf(response->message.data, response->message.capacity,
-             "Rebooting to BOOTSEL mode...");
-    response->message.size = strlen(response->message.data);
+    // Don't try to set message string - can cause issues with memory allocation
 
     // Small delay to send response
-    sleep_ms(100);
+    sleep_ms(50);
 
     // Reboot into BOOTSEL mode
     reset_usb_boot(0, 0);
