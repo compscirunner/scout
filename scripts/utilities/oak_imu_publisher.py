@@ -23,8 +23,6 @@ class OakImuPublisher(Node):
 
         # Create IMU node
         imu = self.pipeline.create(dai.node.IMU)
-        xout_imu = self.pipeline.create(dai.node.XLinkOut)
-        xout_imu.setStreamName("imu")
 
         # Enable IMU sensors at 200 Hz
         imu.enableIMUSensor([
@@ -38,12 +36,12 @@ class OakImuPublisher(Node):
         imu.setBatchReportThreshold(1)
         imu.setMaxBatchReports(10)
 
-        # Link IMU to output
-        imu.out.link(xout_imu.input)
+        # Create output queue directly from IMU output (DepthAI v3 API)
+        # No need for XLinkOut nodes in v3
+        self.imu_queue = imu.out.createOutputQueue(maxSize=10, blocking=False)
 
-        # Start device
-        self.device = dai.Device(self.pipeline)
-        self.imu_queue = self.device.getOutputQueue(name="imu", maxSize=10, blocking=False)
+        # Start the pipeline
+        self.pipeline.start()
 
         # Timer to poll IMU data
         self.timer = self.create_timer(0.005, self.timer_callback)  # 200 Hz
@@ -119,7 +117,7 @@ class OakImuPublisher(Node):
                 self.mag_pub.publish(mag_msg)
 
     def destroy_node(self):
-        self.device.close()
+        # Pipeline cleanup handled automatically
         super().destroy_node()
 
 def main(args=None):
