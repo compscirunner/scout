@@ -1,5 +1,5 @@
-# Start from NVIDIA ROS 2 Jazzy for JetPack 6 (L4T r36.4.x)
-FROM dustynv/ros:jazzy-desktop-l4t-r36.4.0
+# Start from NVIDIA's ROS 2 Humble desktop for JetPack 6 (L4T r36.4.x)
+FROM dustynv/ros:humble-desktop-l4t-r36.4.0
 
 # Install system dependencies, ROS tools, and build essentials
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -60,17 +60,17 @@ RUN rm -rf /var/lib/apt/lists/* && \
     (echo "apt-get update failed on attempt 2, retrying in 120s..." >&2 && sleep 120 && apt-get update) || \
     (echo "FATAL: apt-get update failed after 3 attempts." >&2 && exit 1)) && \
     apt-get install -y --no-install-recommends \
-    ros-jazzy-common-interfaces \
-    ros-jazzy-image-transport \
-    ros-jazzy-xacro \
-    ros-jazzy-robot-state-publisher \
-    ros-jazzy-joint-state-publisher \
+    ros-humble-common-interfaces \
+    ros-humble-image-transport \
+    ros-humble-xacro \
+    ros-humble-robot-state-publisher \
+    ros-humble-joint-state-publisher \
     && rm -rf /var/lib/apt/lists/*
 
 # Create workspace and clone depthai-ros (humble branch)
 WORKDIR /ros2_ws
 RUN mkdir -p src
-RUN git clone --branch jazzy https://github.com/luxonis/depthai-ros.git src/depthai-ros
+RUN git clone --branch humble https://github.com/luxonis/depthai-ros.git src/depthai-ros
 
 # Import underlay dependencies if underlay.repos exists
 RUN if [ -f src/depthai-ros/underlay.repos ]; then vcs import src < src/depthai-ros/underlay.repos; fi
@@ -83,10 +83,10 @@ RUN rm -rf src/luxonis/depthai-ros
 RUN git clone -b humble https://github.com/ros-perception/image_transport_plugins.git src/image_transport_plugins
 
 # Clone vision_opencv for cv_bridge (must be built from source on Jetson with L4T OpenCV)
-RUN git clone --branch jazzy https://github.com/ros-perception/vision_opencv.git src/vision_opencv
+RUN git clone --branch humble https://github.com/ros-perception/vision_opencv.git src/vision_opencv
 
 # Clone image_pipeline to build its packages (camera_calibration, depth_image_proc, etc.) from source
-RUN git clone --branch jazzy https://github.com/ros-perception/image_pipeline.git src/image_pipeline
+RUN git clone --branch humble https://github.com/ros-perception/image_pipeline.git src/image_pipeline
 
 # Clone diagnostics package (contains diagnostic_updater)
 RUN git clone --branch ros2-humble https://github.com/ros/diagnostics.git src/diagnostics
@@ -120,20 +120,20 @@ RUN rm -rf /var/lib/apt/lists/* && \
     (echo "apt-get update failed on attempt 1, retrying in 60s..." >&2 && sleep 60 && apt-get update) || \
     (echo "apt-get update failed on attempt 2, retrying in 120s..." >&2 && sleep 120 && apt-get update) || \
     (echo "FATAL: apt-get update failed after 3 attempts." >&2 && exit 1)) && \
-   . /opt/ros/jazzy/setup.sh && \
+   . /opt/ros/humble/install/setup.bash && \
     rosdep install --from-paths src --ignore-src -r -y \
-    --skip-keys="depthai libopencv-dev python3-opencv cv_bridge ffmpeg_image_transport_msgs image_transport_plugins diagnostic_updater foxglove_msgs rviz_imu_plugin ros-jazzy-ffmpeg-image-transport-msgs ros-jazzy-image-transport-plugins ros-jazzy-diagnostic-updater ros-jazzy-foxglove_msgs ros-jazzy-rviz-imu-plugin libopencv-imgproc-dev ffmpeg" \
+    --skip-keys="depthai libopencv-dev python3-opencv cv_bridge ffmpeg_image_transport_msgs image_transport_plugins diagnostic_updater foxglove_msgs rviz_imu_plugin ros-humble-ffmpeg-image-transport-msgs ros-humble-image-transport-plugins ros-humble-diagnostic-updater ros-humble-foxglove_msgs ros-humble-rviz-imu-plugin libopencv-imgproc-dev ffmpeg" \
     && rm -rf /var/lib/apt/lists/*
 
 # Build in stages - first build cv_bridge
-RUN . /opt/ros/jazzy/setup.sh && \
+RUN . /opt/ros/humble/install/setup.bash && \
     colcon build --symlink-install \
     --packages-up-to cv_bridge \
     --cmake-args -DCMAKE_BUILD_TYPE=Release \
     --event-handlers console_direct+
 
 # Build ffmpeg_image_transport and its message package
-RUN . /opt/ros/jazzy/setup.sh && \
+RUN . /opt/ros/humble/install/setup.bash && \
     . install/setup.sh && \
     echo "DEBUG: Checking nvcc & PATH before ffmpeg_image_transport build" && \
     echo "PATH is: $PATH" && \
@@ -148,7 +148,7 @@ RUN . /opt/ros/jazzy/setup.sh && \
     --event-handlers console_direct+
 
 # Build critical packages first in small groups
-RUN . /opt/ros/jazzy/setup.sh && \
+RUN . /opt/ros/humble/install/setup.bash && \
     . install/setup.sh && \
     colcon build --symlink-install \
     --packages-select image_transport compressed_image_transport compressed_depth_image_transport theora_image_transport \
@@ -156,7 +156,7 @@ RUN . /opt/ros/jazzy/setup.sh && \
     --event-handlers console_direct+
 
 # Build the remaining packages in the workspace
-RUN . /opt/ros/jazzy/setup.sh && \
+RUN . /opt/ros/humble/install/setup.bash && \
     . install/setup.sh && \
     MAKEFLAGS="-j1" colcon build --symlink-install \
     --cmake-args -DCMAKE_BUILD_TYPE=Release \
