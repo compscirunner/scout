@@ -1,0 +1,21 @@
+services:
+  scout-cameras:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rover-ros2-jazzy:latest
+    container_name: scout-cameras
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    group_add:
+      - "44"
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+      - /dev/video2:/dev/video2
+      - /dev/video4:/dev/video4
+    environment:
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - /var/run/dbus:/var/run/dbus
