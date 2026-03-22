@@ -1,308 +1,117 @@
-# Quick Reference - Common Commands
+# Quick Reference — Iron Irwini
 
-## Pico Firmware Development
+## OAK-D Camera
 
-### Build Firmware
 ```bash
-# Build from source
-/home/dave/robot/firmware/pico/scripts/build_firmware.sh
+# Start (via systemd)
+sudo systemctl start oak-jazzy
 
-# Output: pico_firmware_YYYYMMDD_HHMMSS.uf2 (timestamped)
-#         pico_firmware_latest.uf2 (always latest)
+# Start manually
+~/code/scout/boards/jetson/start_oak.sh
+
+# Status
+sudo systemctl status oak-jazzy
+docker logs -f oak-jazzy
+
+# Shell into container
+docker exec -it oak-jazzy bash
+source $ROS_ROOT/install/setup.bash
 ```
 
-### Flash Firmware
+## ROS 2 Commands
+
 ```bash
-# Automated flash (after first firmware update with BOOTSEL service)
-/home/dave/robot/firmware/pico/scripts/pico_flash.sh \
-  /home/dave/robot/firmware/pico/build/pico_firmware_latest.uf2
+# All via oak-jazzy container
+EXEC="docker exec oak-jazzy bash -c 'source \$ROS_ROOT/install/setup.bash &&"
 
-# Manual flash (if BOOTSEL service not available)
-# 1. Unplug Pico
-# 2. Hold BOOTSEL button
-# 3. Plug in USB while holding
-# 4. Wait for mount, then:
-sudo cp firmware.uf2 /mnt/pico/
-```
+# Topics
+docker exec oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && ros2 topic list"
 
-### Edit Source
-```bash
-# Main firmware source
-nano /home/dave/robot/firmware/pico/src/pico_firmware_current.c
+# Echo IMU
+docker exec oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && ros2 topic echo /scout/jetson/oak/imu/data"
 
-# Or with your preferred editor
-code /home/dave/robot/firmware/pico/src/pico_firmware_current.c
-```
+# Headlight control
+docker exec oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && \
+  ros2 topic pub --once /headlight_cmd std_msgs/msg/Int32 'data: 0'"
+# 0=off  1=left  2=right  3=alternate
 
-## ROS 2 Commands (via Docker)
-
-### Check Topics
-```bash
-# List all topics
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 topic list"
-
-# Echo a topic
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 topic echo /headlight_cmd"
-
-# Show topic info
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 topic info /headlight_cmd"
-```
-
-### Publish Commands
-```bash
-# Headlight off
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 0' --once"
-
-# Headlight left on
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 1' --once"
-
-# Headlight right on
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 2' --once"
-
-# Headlight alternate
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 3' --once"
-```
-
-### Call Services
-```bash
-# Trigger BOOTSEL mode (for remote flashing)
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
+# BOOTSEL (remote Pico flash trigger)
+docker exec oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && \
   ros2 service call /pico/reboot_bootsel std_srvs/srv/Trigger"
 
-# List all services
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 service list"
+# Stop scout motors
+docker exec oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && \
+  ros2 topic pub --once /evalbot/cmd_vel geometry_msgs/msg/Twist \
+  '{linear: {x: 0.0}, angular: {z: 0.0}}'"
 ```
 
-### Nodes
-```bash
-# List nodes
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 node list"
+## Foxglove
 
-# Show node info
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 node info /pico_node"
+Connect from any browser or Foxglove Studio:
+```
+ws://<scout-ip>:8765
 ```
 
-## Docker Management
+## Pico W Firmware
 
-### Container Status
 ```bash
-# List running containers
+# Edit source
+nano ~/code/scout/firmware/pico/src/pico_firmware_current.c
+
+# Build
+~/code/scout/firmware/pico/scripts/build_firmware.sh
+
+# Flash
+~/code/scout/firmware/pico/scripts/pico_flash.sh \
+  ~/code/scout/firmware/pico/build/pico_firmware_latest.uf2
+
+# Check device
+ls /dev/ttyACM*
+```
+
+## Docker
+
+```bash
 docker ps
-
-# Show container logs
-docker logs ros2-pico
-
-# Follow logs (Ctrl+C to exit)
-docker logs -f ros2-pico
+docker logs -f oak-jazzy
+docker restart oak-jazzy
+docker exec -it oak-jazzy bash
 ```
 
-### Container Control
-```bash
-# Restart container
-docker restart ros2-pico
-
-# Stop container
-docker stop ros2-pico
-
-# Start container
-docker start ros2-pico
-
-# Shell access
-docker exec -it ros2-pico bash
-```
-
-## USB Device Checks
-
-### Check Pico Connection
-```bash
-# List USB serial devices
-ls -l /dev/ttyACM*
-
-# Check if Pico is mounted (BOOTSEL mode)
-lsblk | grep "128M"
-
-# Get device details
-udevadm info /dev/ttyACM3 | grep -E "(ID_MODEL|ID_SERIAL)"
-```
-
-### Monitor Serial Output
-```bash
-# View raw serial data (not recommended while micro-ROS agent running)
-screen /dev/ttyACM3 115200
-
-# Or with minicom
-minicom -D /dev/ttyACM3 -b 115200
-```
-
-## System Diagnostics
-
-### Check micro-ROS Agent
-```bash
-# Is agent running?
-docker exec ros2-pico bash -c "ps aux | grep micro_ros_agent"
-
-# Agent logs
-docker logs --tail 50 ros2-pico
-```
-
-### Network Check
-```bash
-# Check ROS_DOMAIN_ID
-docker exec ros2-pico bash -c "echo \$ROS_DOMAIN_ID"
-
-# Check container network
-docker inspect ros2-pico | grep -A 10 NetworkSettings
-```
-
-## Aliases (Add to ~/.bashrc)
+## Registry
 
 ```bash
-# Add these to your ~/.bashrc for convenience:
+# Check what's stored
+curl -s http://192.168.0.156:5001/v2/_catalog
 
-# ROS shortcuts
-alias ros2topics='docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 topic list"'
-alias ros2nodes='docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && ros2 node list"'
-alias ros2shell='docker exec -it ros2-pico bash'
-
-# Pico shortcuts
-alias picobuild='/home/dave/robot/firmware/pico/scripts/build_firmware.sh'
-alias picoflash='/home/dave/robot/firmware/pico/scripts/pico_flash.sh /home/dave/robot/firmware/pico/build/pico_firmware_latest.uf2'
-alias picoedit='nano /home/dave/robot/firmware/pico/src/pico_firmware_current.c'
-
-# Docker shortcuts
-alias dps='docker ps'
-alias dlogs='docker logs -f ros2-pico'
-
-# Then reload: source ~/.bashrc
+# Push current image to registry
+docker tag scout-jetson-ros2-jazzy:latest \
+  192.168.0.156:5001/scout-jetson-ros2-jazzy:latest
+docker push 192.168.0.156:5001/scout-jetson-ros2-jazzy:latest
 ```
 
-## Typical Workflow
-
-### Making Firmware Changes
-
-1. **Edit source:**
-   ```bash
-   nano /home/dave/robot/firmware/pico/src/pico_firmware_current.c
-   ```
-
-2. **Build:**
-   ```bash
-   /home/dave/robot/firmware/pico/scripts/build_firmware.sh
-   ```
-
-3. **Flash:**
-   ```bash
-   /home/dave/robot/firmware/pico/scripts/pico_flash.sh \
-     /home/dave/robot/firmware/pico/build/pico_firmware_latest.uf2
-   ```
-
-4. **Test:**
-   ```bash
-   docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-     ros2 topic list"
-   ```
-
-### Testing Headlight Control
-
-```bash
-# Turn off
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 0' --once"
-
-# Wait and observe...
-
-# Turn left on
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 1' --once"
-
-# Wait and observe...
-
-# Alternate pattern
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic pub /headlight_cmd std_msgs/msg/Int32 'data: 3' --once"
-```
-
-## Troubleshooting
-
-### Pico Not Showing Up
-
-```bash
-# Check USB devices
-lsusb | grep -i "raspberry\|pico"
-
-# Check serial ports
-ls -l /dev/ttyACM*
-
-# Check dmesg for USB events
-dmesg | tail -20
-
-# Replug Pico
-# (unplug, wait 2 seconds, replug)
-```
-
-### ROS Topics Not Showing
-
-```bash
-# Check agent is running
-docker ps | grep ros2-pico
-
-# Check agent logs for errors
-docker logs --tail 50 ros2-pico
-
-# Restart agent
-docker restart ros2-pico
-
-# Wait 10 seconds, then check
-docker exec ros2-pico bash -c "source /ros2_ws/install/setup.bash && \
-  ros2 topic list"
-```
-
-### Build Failures
-
-```bash
-# Check source for syntax errors
-gcc -fsyntax-only /home/dave/robot/firmware/pico/src/pico_firmware_current.c
-
-# Check inside container
-docker exec -it ros2-pico bash
-cd /tmp/micro_ros_raspberrypi_pico_sdk
-cat /tmp/micro_ros_raspberrypi_pico_sdk/build/CMakeFiles/CMakeError.log
-```
-
-## Directory Navigation
-
-```bash
-# Project root
-cd /home/dave/robot
-
-# Firmware source
-cd /home/dave/robot/firmware/pico/src
-
-# Build outputs
-cd /home/dave/robot/firmware/pico/build
-
-# Documentation
-cd /home/dave/robot/docs
-
-# Config files
-cd /home/dave/robot/config
-```
-
-## File Locations Quick Reference
+## File Locations
 
 | Item | Path |
 |------|------|
-| Project Root | `/home/dave/robot/` |
-| Pico Source | `/home/dave/robot/firmware/pico/src/pico_firmware_current.c` |
-| Latest Firmware | `/home/dave/robot/firmware/pico/build/pico_firmware_latest.uf2` |
-| Build Script | `/home/dave/robot/firmware/pico/scripts/build_firmware.sh` |
-| Flash Script | `/home/dave/robot/firmware/pico/scripts/pico_flash.sh` |
-| System Docs | `/home/dave/robot/docs/architecture/system_overview.md` |
-| Docker Docs | `/home/dave/robot/docs/architecture/docker_containers.md` |
-| README | `/home/dave/robot/README.md` |
-| Pico Device | `/dev/ttyACM3` |
-| Container SDK | `/tmp/micro_ros_raspberrypi_pico_sdk/` (inside container) |
+| Repo root | `~/code/scout/` |
+| Start script | `~/code/scout/boards/jetson/start_oak.sh` |
+| camera.yaml | `~/code/scout/boards/jetson/camera.yaml` |
+| Dockerfile | `~/code/scout/boards/jetson/Dockerfile` |
+| Pico source | `~/code/scout/firmware/pico/src/pico_firmware_current.c` |
+| Pico build | `~/code/scout/firmware/pico/build/` |
+| Systemd service | `/etc/systemd/system/oak-jazzy.service` |
+
+## USB Checks
+
+```bash
+# OAK-D
+lsusb | grep -i "luxonis\|movidius"
+
+# Pico W
+ls /dev/ttyACM*
+udevadm info /dev/ttyACM0 | grep ID_MODEL
+
+# All USB
+lsusb
+```

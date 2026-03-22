@@ -1,136 +1,102 @@
-# Scout - Autonomous Farm Robot Project
+# Scout — Iron Irwini
 
-ROS 2 Humble based autonomous agricultural robot with RTK GPS navigation, multi-camera perception, and micro-ROS integration.
+Sensor platform for the WANDER lab. Observes a specific environment without being told what to find.
 
-## Hardware Overview
+**Part of:** [WANDER](https://github.com/compscirunner/wander) — a home-scale AI laboratory
 
-- **Main Computer**: NVIDIA Jetson (ROS 2 Humble)
-- **Camera Server**: Raspberry Pi 4 (3x PlayStation Eye cameras)
-- **Microcontroller**: Raspberry Pi Pico (micro-ROS for low-level GPIO/sensors)
-- **Chassis**: Best Choice Products Kids Jeep (development platform)
-- **Motor Control**: Pololu controllers (PWM/UART hybrid control)
-- **Remote Control**: Flysky i6X (iBUS protocol, E-stop integration)
+## Hardware
 
-## Perception System (7 Cameras)
+```
+Chassis:          Power Wheels platform
+Safety arbiter:   Pico W        — motor control, e-stop, boundary enforcement
+Sensor processor: Orin Nano     — ROS 2 Jazzy, NanoSAM, perception
+Camera (depth):   OAK-D         — RGB + stereo depth + BNO085 IMU
+Camera (wide):    scout-pi      — PS3 Eye array (Raspberry Pi)
+Navigation:       IMU, GPS
+Audio:            Microphone array
+Environment:      Temperature, humidity, barometric
+Power:            12.8V 100Ah LiFePO4, solar charging
+Dock:             Magnetic contacts
+```
 
-1. **3x PlayStation Eye** - Front bumper (left/center/right hazard detection)
-2. **1x OAK-D** - Elevated forward view (depth, RGB, BNO085 IMU)
-3. **1x Logitech C910** - Rear view
-4. **1x Vaddio PTZ** - Long-range zoom for teleoperation
-5. **1x Future weeding camera** - Planned
+## Network
 
-## Localization Sensors
+```
+ROS_DOMAIN_ID=42
+Registry:    192.168.0.156:5001
+scout-pi     — PS3 Eye camera server
+```
 
-- **Dual u-blox F9P RTK GPS** - cm-level positioning + heading
-- **OAK-D BNO085 IMU** - 9-axis orientation/acceleration
-- **AS5600 Encoders** - Wheel odometry (planned)
-- **robot_localization EKF** - Sensor fusion
+## Containers
+
+| Container | Image | Purpose |
+|---|---|---|
+| `oak-jazzy` | `scout-jetson-ros2-jazzy:latest` | OAK-D camera + Foxglove bridge |
+
+Foxglove bridge at `ws://<scout-ip>:8765`
+
+## Quick Start
+
+### OAK-D camera + Foxglove bridge
+
+```bash
+sudo systemctl start oak-jazzy
+# or manually:
+~/code/scout/boards/jetson/start_oak.sh
+```
+
+### Check topics
+
+```bash
+docker exec oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && ros2 topic list"
+```
+
+### Pico W firmware
+
+```bash
+# Build
+~/code/scout/firmware/pico/scripts/build_firmware.sh
+
+# Flash
+~/code/scout/firmware/pico/scripts/pico_flash.sh \
+  ~/code/scout/firmware/pico/build/pico_firmware_latest.uf2
+```
 
 ## Directory Structure
 
 ```
-robot/
+scout/
+├── boards/
+│   └── jetson/
+│       ├── Dockerfile          — scout-jetson-ros2-jazzy image
+│       ├── entrypoint.sh
+│       ├── start_oak.sh        — OAK-D + Foxglove launch script
+│       ├── camera.yaml         — depthai_ros_driver config
+│       ├── fastdds_lan.xml     — FastDDS LAN-only transport (generated at runtime)
+│       └── h264_bridge.py      — H.264 bridge (currently disabled)
 ├── firmware/
-│   ├── pico/
-│   │   ├── src/              # Pico firmware source code
-│   │   ├── build/            # Compiled .uf2 firmware files
-│   │   └── scripts/          # Flash scripts and utilities
-│   └── motor_controllers/    # Motor controller configs
-│
-├── config/
-│   ├── sensors/
-│   │   ├── gps/             # RTK GPS configs (ublox_gps)
-│   │   ├── imu/             # OAK-D IMU settings
-│   │   └── cameras/         # Camera calibration & configs
-│   ├── navigation/          # Nav2 parameter files
-│   ├── localization/        # robot_localization EKF configs
-│   └── controllers/         # Motor/teleop controller params
-│
+│   └── pico/
+│       ├── src/                — Pico W micro-ROS source
+│       └── scripts/            — build + flash scripts
 ├── docs/
-│   ├── architecture/        # System diagrams & overview
-│   ├── pinouts/            # GPIO assignments & wiring
-│   └── wiring/             # Electrical diagrams
-│
-├── launch/                  # ROS 2 launch files
-├── scripts/
-│   ├── deployment/         # Startup & deployment scripts
-│   ├── testing/            # Test utilities
-│   └── utilities/          # Helper scripts
-│
-└── data/
-    ├── maps/               # Saved navigation maps
-    ├── logs/               # Robot logs & diagnostics
-    └── calibration/        # Calibration data
+│   ├── architecture/
+│   └── QUICK_REFERENCE.md
+├── launch/
+└── scripts/
 ```
 
-## Quick Start
+## Systemd Service
 
-### Pico Firmware
-
-**Flash firmware:**
 ```bash
-# Manual flash (first time)
-# 1. Press BOOTSEL button while connecting USB
-# 2. Copy firmware to mounted device
-
-# Automated flash (after first firmware flash)
-/home/dave/robot/firmware/pico/scripts/pico_flash.sh \
-  /home/dave/robot/firmware/pico/build/pico_with_bootsel.uf2
+sudo systemctl status oak-jazzy
+sudo systemctl start oak-jazzy
+sudo systemctl stop oak-jazzy
+sudo journalctl -u oak-jazzy -f
 ```
 
-**Current firmware features:**
-- Headlight control via `/headlight_cmd` (std_msgs/Int32)
-- Remote BOOTSEL trigger via `/pico/reboot_bootsel` (std_srvs/Trigger)
-- micro-ROS agent: /dev/ttyACM3 @ 115200 baud
+## Registry
 
-### OAK-D IMU
-
-**Run IMU publisher:**
-```bash
-# Inside the ROS 2 container
-docker exec -d ros2-pico bash -c "source /ros_entrypoint.sh && python3 /home/dave/robot/scripts/utilities/oak_imu_publisher.py"
-
-# Or using launch file
-ros2 launch /home/dave/robot/launch/oak_imu.launch.py
+Image backed up to homelab registry:
 ```
-
-**Topics published:**
-- `/oak/imu/data` - 9-axis IMU @ 200 Hz (orientation, gyro, accel)
-- `/oak/imu/mag` - Magnetometer @ 200 Hz
-
-### ROS Topics
-
-**Pico (micro-ROS):**
-- `/headlight_cmd` - Headlight control (0=off, 1=left, 2=right, 3=alternate)
-- `/pico/reboot_bootsel` - Service to trigger BOOTSEL mode
-
-**Planned:**
-- `/light_tower_cmd` - Red/green/beeper control
-- `/relay_cmd` - 8-channel relay control
-- `/encoder_left`, `/encoder_right` - AS5600 encoder readings
-
-**GPS (ublox_gps):**
-- `/gps/fix` - Main position (NavSatFix)
-- `/gps/heading` - Dual-antenna heading
-
-**IMU (OAK-D):**
-- `/oak/imu/data` - 9-axis IMU (Imu)
-- `/oak/imu/mag` - Magnetometer (MagneticField)
-
-**Localization:**
-- `/odometry/filtered` - Fused odometry (GPS+IMU+encoders)
-
-## Next Steps
-
-- [ ] Flash new Pico firmware with BOOTSEL service
-- [ ] Add light tower control (GP2-GP4)
-- [ ] Add relay board control (GP5-GP12)
-- [ ] Add AS5600 encoder reading (I2C on GP14-GP15)
-- [ ] Configure dual RTK GPS
-- [ ] Set up robot_localization EKF
-- [ ] Implement iBUS RC integration
-- [ ] Set up Foxglove dashboard
-
-## Documentation
-
-See `/home/dave/robot/docs/architecture/system_overview.md` for detailed system architecture, pinouts, and sensor fusion configuration.
+192.168.0.156:5001/scout-jetson-ros2-jazzy:latest
+```
