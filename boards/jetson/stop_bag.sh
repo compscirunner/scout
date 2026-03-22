@@ -10,7 +10,13 @@ DEST=/Volumes/rosbags/incoming
 if docker exec oak-jazzy bash -c 'ps aux | grep -v grep | grep -q "rosbag2_transport"'; then
     echo "==> Stopping bag recording..."
     docker exec oak-jazzy bash -c 'pkill -SIGINT -f "rosbag2_transport"'
-    sleep 3
+    # Wait for clean shutdown (metadata.yaml written)
+    for i in $(seq 1 15); do
+        sleep 1
+        if ! docker exec oak-jazzy bash -c 'ps aux | grep -v grep | grep -q "rosbag2_transport"' 2>/dev/null; then
+            break
+        fi
+    done
     echo "==> Recording stopped."
 else
     echo "No active bag recording found."
