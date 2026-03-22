@@ -7,9 +7,9 @@ MINI=dave@192.168.0.66
 DEST=/Volumes/rosbags/incoming
 
 # Stop the recorder
-if docker exec oak-jazzy bash -c 'pgrep -f "ros2 bag record" > /dev/null 2>&1'; then
+if docker exec oak-jazzy bash -c 'ps aux | grep -v grep | grep -q "rosbag2_transport"'; then
     echo "==> Stopping bag recording..."
-    docker exec oak-jazzy bash -c 'pkill -SIGINT -f "ros2 bag record"'
+    docker exec oak-jazzy bash -c 'pkill -SIGINT -f "rosbag2_transport"'
     sleep 3
     echo "==> Recording stopped."
 else

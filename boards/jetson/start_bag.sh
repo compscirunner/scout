@@ -16,8 +16,8 @@ if ! docker ps --format '{{.Names}}' | grep -q '^oak-jazzy$'; then
     exit 1
 fi
 
-# Check no bag already recording
-if docker exec oak-jazzy bash -c 'pgrep -f "ros2 bag record" > /dev/null 2>&1'; then
+# Check no bag already recording (look for the ros2 bag writer process directly)
+if docker exec oak-jazzy bash -c 'ps aux | grep -v grep | grep -q "rosbag2_transport"'; then
     echo "ERROR: a bag recording is already running"
     exit 1
 fi
