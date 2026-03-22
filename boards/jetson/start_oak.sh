@@ -58,6 +58,7 @@ docker run -d --name oak-jazzy \
   -v "$FASTDDS_XML:/etc/fastdds_lan.xml:ro" \
   -v "$CAMERA_YAML:/ros2_ws/install/depthai_ros_driver/share/depthai_ros_driver/config/camera.yaml:ro" \
   -v "$H264_BRIDGE:/tmp/h264_bridge.py:ro" \
+  -v /home/dave/rosbags:/rosbags \
   -e ROS_DOMAIN_ID=42 \
   -e FASTRTPS_DEFAULT_PROFILES_FILE=/etc/fastdds_lan.xml \
   $IMAGE \
