@@ -146,3 +146,6 @@ COPY entrypoint.jazzy.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["bash"]
+
+# Install foxglove_msgs for H.264 CompressedVideo bridge
+RUN apt-get update && apt-get install -y --no-install-recommends     ros-jazzy-foxglove-msgs     && rm -rf /var/lib/apt/lists/*
