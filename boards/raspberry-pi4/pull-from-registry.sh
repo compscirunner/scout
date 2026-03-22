@@ -12,8 +12,8 @@ echo "==> Tagging as $IMAGE:latest..."
 docker tag $FULL_TAG $IMAGE:latest
 
 echo "==> Restarting scout-cameras container..."
-cd $HOME/ros2-pi
-docker compose up -d --force-recreate scout-cameras
+cd $HOME/code/scout
+docker compose -f boards/raspberry-pi4/docker-compose.yaml up -d --force-recreate scout-cameras
 
 echo "==> Done!"
 docker ps --filter name=scout-cameras
