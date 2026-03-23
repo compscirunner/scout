@@ -10,12 +10,8 @@ services:
     privileged: true
     group_add:
       - "44"
-    devices:
-      - /dev/video0:/dev/video0
-      - /dev/video1:/dev/video1
-      - /dev/video2:/dev/video2
-      - /dev/video4:/dev/video4
     environment:
       - ROS_DOMAIN_ID=42
     volumes:
+      - /dev:/dev
       - /var/run/dbus:/var/run/dbus
