@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import Image
-from cv_bridge import CvBridge
+from sensor_msgs.msg import CompressedImage
 import cv2
 import threading
 import time
@@ -11,13 +10,15 @@ import time
 class CameraPublisher(Node):
     def __init__(self):
         super().__init__('camera_publisher')
-        self.bridge = CvBridge()
 
-        # Camera configs: (device, topic_name, width, height, fps)
+        # PS3 Eye (OV534): 15fps is the lowest supported rate at 640x480.
+        # 3 cameras at 30fps = ~55 MB/s isochronous USB bandwidth -> packet loss -> tearing.
+        # 3 cameras at 15fps = ~27 MB/s -> clean frames.
+        # vaddio is a different chipset, 10fps is fine.
         self.cameras = [
-            ('/dev/video0', 'hazcam0', 640, 480, 10),
-            ('/dev/video1', 'hazcam1', 640, 480, 10),
-            ('/dev/video4', 'hazcam2', 640, 480, 10),
+            ('/dev/video0', 'hazcam0', 640, 480, 15),
+            ('/dev/video1', 'hazcam1', 640, 480, 15),
+            ('/dev/video4', 'hazcam2', 640, 480, 15),
             ('/dev/video2', 'vaddio',  640, 360, 10),
         ]
 
@@ -25,8 +26,8 @@ class CameraPublisher(Node):
         self.caps = {}
 
         for dev, name, w, h, fps in self.cameras:
-            topic = f'/scout/camera/{name}'
-            self.publishers_[name] = self.create_publisher(Image, topic, 1)
+            topic = f'/scout/camera/{name}/compressed'
+            self.publishers_[name] = self.create_publisher(CompressedImage, topic, 1)
             cap = cv2.VideoCapture(dev, cv2.CAP_V4L2)
             cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'YUYV'))
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, w)
@@ -41,25 +42,32 @@ class CameraPublisher(Node):
 
         for name, (cap, w, h, fps) in self.caps.items():
             t = threading.Thread(target=self.capture_loop,
-                                 args=(name, cap, w, h, fps), daemon=True)
+                                 args=(name, cap, fps), daemon=True)
             t.start()
 
-    def capture_loop(self, name, cap, w, h, fps):
+    def capture_loop(self, name, cap, fps):
         pub = self.publishers_[name]
         interval = 1.0 / fps
         next_publish = time.monotonic()
+        encode_params = [cv2.IMWRITE_JPEG_QUALITY, 50]
+
         while rclpy.ok():
             now = time.monotonic()
             if now < next_publish:
-                cap.grab()  # drain buffer without decoding
+                time.sleep(0.001)
                 continue
             ret, frame = cap.read()
             if not ret:
                 continue
             next_publish = now + interval
-            msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+            ok, buf = cv2.imencode('.jpg', frame, encode_params)
+            if not ok:
+                continue
+            msg = CompressedImage()
             msg.header.stamp = self.get_clock().now().to_msg()
             msg.header.frame_id = name
+            msg.format = 'jpeg'
+            msg.data = buf.tobytes()
             pub.publish(msg)
 
 
