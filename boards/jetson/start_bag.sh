@@ -31,16 +31,18 @@ fi
 echo "==> Starting bag: $BAG_NAME"
 echo "==> Saving to $HOST_BAG_DIR/$BAG_NAME"
 
+# Start resources publisher if not already running (docker exec -d keeps it alive)
+if ! docker exec oak-jazzy pgrep -f resources_publisher.py > /dev/null 2>&1; then
+    echo "==> Starting resources publisher..."
+    docker exec -d oak-jazzy bash -c "source \$ROS_ROOT/install/setup.bash && python3 /resources_publisher.py >> /rosbags/resources.log 2>&1"
+    sleep 2
+fi
+
 # Use nohup inside a non-detached exec so we can capture the PID.
 # The exec returns immediately after the background job is launched.
 docker exec oak-jazzy bash -c "
     source \$ROS_ROOT/install/setup.bash
     mkdir -p $CONTAINER_BAG_DIR
-    # Start resources publisher if not already running
-    if ! pgrep -f resources_publisher.py > /dev/null 2>&1; then
-        nohup python3 /resources_publisher.py >> $CONTAINER_BAG_DIR/resources.log 2>&1 &
-    fi
-
     nohup ros2 bag record \
         --output $CONTAINER_BAG_DIR/$BAG_NAME \
         /scout/jetson/oak/rgb/image_raw/compressed \
