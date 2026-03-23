@@ -15,11 +15,13 @@ class CameraPublisher(Node):
         # 3 cameras at 30fps = ~55 MB/s isochronous USB bandwidth -> packet loss -> tearing.
         # 3 cameras at 15fps = ~27 MB/s -> clean frames.
         # vaddio is a different chipset, 10fps is fine.
+        # Stable symlinks created by /etc/udev/rules.d/99-scout-cameras.rules
+        # PS3 Eyes identified by USB port, Vaddio by VID:PID — survives USB re-enumeration
         self.cameras = [
-            ('/dev/video0', 'hazcam0', 640, 480, 15),
-            ('/dev/video1', 'hazcam1', 640, 480, 15),
-            ('/dev/video2', 'hazcam2', 640, 480, 15),
-            ('/dev/video4', 'vaddio',  640, 360, 10),
+            ('/dev/hazcam0', 'hazcam0', 640, 480, 15),
+            ('/dev/hazcam1', 'hazcam1', 640, 480, 15),
+            ('/dev/hazcam2', 'hazcam2', 640, 480, 15),
+            ('/dev/vaddio',  'vaddio',  640, 360, 10),
         ]
 
         self.publishers_ = {}
