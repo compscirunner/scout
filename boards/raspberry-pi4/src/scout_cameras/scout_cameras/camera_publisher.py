@@ -18,8 +18,8 @@ class CameraPublisher(Node):
         self.cameras = [
             ('/dev/video0', 'hazcam0', 640, 480, 15),
             ('/dev/video1', 'hazcam1', 640, 480, 15),
-            ('/dev/video4', 'hazcam2', 640, 480, 15),
-            ('/dev/video2', 'vaddio',  640, 360, 10),
+            ('/dev/video2', 'hazcam2', 640, 480, 15),
+            ('/dev/video4', 'vaddio',  640, 360, 10),
         ]
 
         self.publishers_ = {}
