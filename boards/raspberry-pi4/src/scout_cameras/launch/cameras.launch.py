@@ -17,6 +17,12 @@ def generate_launch_description():
             name='victron_publisher',
             output='screen',
         ),
+        Node(
+            package='scout_cameras',
+            executable='resources_publisher',
+            name='resources_publisher',
+            output='screen',
+        ),
     ]
 
     for cam in cameras:

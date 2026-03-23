@@ -8,6 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FASTDDS_XML="$SCRIPT_DIR/fastdds_lan.xml"
 CAMERA_YAML="$SCRIPT_DIR/camera.yaml"
 H264_BRIDGE="$SCRIPT_DIR/h264_bridge.py"
+RESOURCES_PUB="$SCRIPT_DIR/resources_publisher.py"
 
 # Get all LAN IPs for the whitelist
 LAN_IPS=$(ip addr | grep 'inet 192\.168\.' | awk '{print $2}' | cut -d/ -f1)
@@ -58,6 +59,7 @@ docker run -d --name oak-jazzy \
   -v "$FASTDDS_XML:/etc/fastdds_lan.xml:ro" \
   -v "$CAMERA_YAML:/ros2_ws/install/depthai_ros_driver/share/depthai_ros_driver/config/camera.yaml:ro" \
   -v "$H264_BRIDGE:/tmp/h264_bridge.py:ro" \
+  -v "$RESOURCES_PUB:/resources_publisher.py:ro" \
   -v /home/dave/rosbags:/rosbags \
   -e ROS_DOMAIN_ID=42 \
   -e FASTRTPS_DEFAULT_PROFILES_FILE=/etc/fastdds_lan.xml \

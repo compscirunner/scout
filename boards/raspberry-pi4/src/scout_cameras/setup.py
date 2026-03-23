@@ -15,8 +15,9 @@ setup(
     install_requires=['setuptools'],
     entry_points={
         'console_scripts': [
-            'camera_publisher   = scout_cameras.camera_publisher:main',
-            'victron_publisher  = scout_cameras.victron_publisher:main',
+            'camera_publisher     = scout_cameras.camera_publisher:main',
+            'victron_publisher    = scout_cameras.victron_publisher:main',
+            'resources_publisher  = scout_cameras.resources_publisher:main',
         ],
     },
 )
