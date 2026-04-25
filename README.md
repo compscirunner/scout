@@ -1,4 +1,4 @@
-# Scout — Iron Irwini
+# Scout — Ros2 Jazzy
 
 Sensor platform for the WANDER lab. Observes a specific environment without being told what to find.
 
