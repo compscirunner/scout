@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "scout_power")(type "KiCad")(uri "${KIPRJMOD}/scout_power.pretty")(options "")(descr "Scout power board custom footprints"))
+)

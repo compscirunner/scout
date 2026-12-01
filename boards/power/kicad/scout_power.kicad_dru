@@ -1,0 +1,5 @@
+(version 1)
+# THT GND pads only need one spoke per layer: the pad is connected on both layers.
+(rule "thermal_spokes"
+  (condition "A.Type == 'Pad' && B.Type == 'Zone'")
+  (constraint min_resolved_spokes 1))

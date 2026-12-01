@@ -1,0 +1,7 @@
+kicad/*.dsn
+kicad/*.ses
+kicad/*.kicad_prl
+kicad/*-backups/
+kicad/fp-info-cache
+kicad/drc.rpt
+gen/__pycache__/
